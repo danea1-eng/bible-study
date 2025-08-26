@@ -24,18 +24,34 @@
     </style>
 </head>
 <body class="bg-gray-100 min-h-screen flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl shadow-xl p-8 max-w-2xl w-full flex flex-col items-center">
+    <div class="bg-white rounded-2xl shadow-xl p-8 max-w-4xl w-full flex flex-col items-center">
         <!-- Main title for the website -->
         <h1 class="text-4xl font-bold text-gray-800 mb-6 text-center">
             My Daily Bible Study 📖
         </h1>
 
-        <!-- Verse search input and button container -->
-        <div class="flex flex-col sm:flex-row w-full mb-6 space-y-4 sm:space-y-0 sm:space-x-4">
+        <!-- Prayer Section -->
+        <div class="mt-4 w-full">
+            <h2 class="text-2xl font-bold text-gray-800 mb-2">Start with Prayer 🙏</h2>
+            <textarea id="prayer-area" rows="4" placeholder="Begin your study with a prayer..."
+                      class="w-full p-4 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all duration-300 text-gray-700 resize-none"></textarea>
+        </div>
+
+        <!-- Verse search input, translation selector, and button container -->
+        <div class="flex flex-col sm:flex-row w-full mt-8 mb-6 space-y-4 sm:space-y-0 sm:space-x-4">
             <!-- Input field for the verse reference -->
             <input id="verse-input" type="text" placeholder="e.g., John 3:16"
                    class="flex-1 p-3 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all duration-300 text-gray-700">
             
+            <!-- Dropdown for selecting a translation -->
+            <select id="translation-select"
+                    class="p-3 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all duration-300 text-gray-700 bg-white">
+                <option value="kjv">KJV</option>
+                <option value="web">WEB</option>
+                <option value="niv">NIV</option>
+                <option value="esv">ESV</option>
+            </select>
+
             <!-- Button to fetch the verse -->
             <button id="fetch-verse-btn"
                     class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-xl transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
@@ -45,27 +61,47 @@
 
         <!-- Container for the verse display -->
         <div id="verse-container" class="w-full bg-blue-50 p-6 rounded-xl text-gray-800 transition-all duration-500 ease-in-out transform">
-            <p id="verse-text" class="text-lg italic text-gray-600">Enter a Bible verse above to begin your study.</p>
+            <p id="verse-text" class="text-lg italic text-gray-600">Enter a Bible verse and choose a translation to begin your study.</p>
             <p id="verse-reference" class="text-right font-semibold mt-2 text-gray-500"></p>
         </div>
 
-        <!-- Reflection area -->
-        <div class="mt-8 w-full">
-            <h2 class="text-2xl font-bold text-gray-800 mb-4 text-center">My Reflections</h2>
-            <!-- Text area for personal notes -->
-            <textarea id="reflections-area" rows="8" placeholder="Write your thoughts, prayers, and reflections on the verse here..."
-                      class="w-full p-4 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all duration-300 text-gray-700 resize-none"></textarea>
+        <!-- S.O.A.P. Method Section -->
+        <div class="mt-8 w-full grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- Scripture section -->
+            <div>
+                <h2 class="text-2xl font-bold text-gray-800 mb-2">S - Scripture 📝</h2>
+                <textarea id="soap-scripture" rows="6" placeholder="Write out the verse or key phrases in your own words."
+                          class="w-full p-4 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all duration-300 text-gray-700 resize-none"></textarea>
+            </div>
+            <!-- Observation section -->
+            <div>
+                <h2 class="text-2xl font-bold text-gray-800 mb-2">O - Observation 🤔</h2>
+                <textarea id="soap-observation" rows="6" placeholder="What is the context? Who is speaking? What are the key details?"
+                          class="w-full p-4 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all duration-300 text-gray-700 resize-none"></textarea>
+            </div>
+            <!-- Application section -->
+            <div>
+                <h2 class="text-2xl font-bold text-gray-800 mb-2">A - Application 🙏</h2>
+                <textarea id="soap-application" rows="6" placeholder="How does this verse apply to my life today? What should I do or change?"
+                          class="w-full p-4 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all duration-300 text-gray-700 resize-none"></textarea>
+            </div>
+            <!-- Prayer section -->
+            <div>
+                <h2 class="text-2xl font-bold text-gray-800 mb-2">P - Prayer 🗣️</h2>
+                <textarea id="soap-prayer" rows="6" placeholder="Write a prayer based on this passage."
+                          class="w-full p-4 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all duration-300 text-gray-700 resize-none"></textarea>
+            </div>
         </div>
     </div>
 
     <!--
       The JavaScript section.
-      This script handles fetching the Bible verse from a public API and
-      updating the content on the page.
+      This script now handles fetching the verse with the selected translation.
     -->
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             const verseInput = document.getElementById('verse-input');
+            const translationSelect = document.getElementById('translation-select');
             const fetchButton = document.getElementById('fetch-verse-btn');
             const verseTextElement = document.getElementById('verse-text');
             const verseReferenceElement = document.getElementById('verse-reference');
@@ -82,10 +118,11 @@
             });
 
             /**
-             * Fetches a Bible verse from the API based on user input.
+             * Fetches a Bible verse from the API based on user input and selected translation.
              */
             async function fetchVerse() {
                 const verseReference = verseInput.value.trim();
+                const translation = translationSelect.value;
                 // Check if the input is empty
                 if (!verseReference) {
                     displayMessage('Please enter a verse reference (e.g., John 3:16).', 'text-red-500');
@@ -97,8 +134,8 @@
                 verseContainer.classList.add('animate-pulse');
 
                 try {
-                    // Make a network request to the public Bible API
-                    const response = await fetch(`https://bible-api.com/${encodeURIComponent(verseReference)}?translation=kjv`);
+                    // Make a network request to the public Bible API, including the selected translation
+                    const response = await fetch(`https://bible-api.com/${encodeURIComponent(verseReference)}?translation=${translation}`);
                     
                     // Handle HTTP errors, such as a 404 Not Found
                     if (!response.ok) {
