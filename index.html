@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Bible Study</title>
+    <!--
+      The "Inter" font from Google Fonts.
+      This is a clean, modern font for a pleasant reading experience.
+    -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
+    <!--
+      Tailwind CSS for all styling.
+      It's loaded directly from a CDN for simplicity, so no build process is needed.
+      All classes are used directly on HTML elements.
+    -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl p-8 max-w-2xl w-full flex flex-col items-center">
+        <!-- Main title for the website -->
+        <h1 class="text-4xl font-bold text-gray-800 mb-6 text-center">
+            My Daily Bible Study 📖
+        </h1>
+
+        <!-- Verse search input and button container -->
+        <div class="flex flex-col sm:flex-row w-full mb-6 space-y-4 sm:space-y-0 sm:space-x-4">
+            <!-- Input field for the verse reference -->
+            <input id="verse-input" type="text" placeholder="e.g., John 3:16"
+                   class="flex-1 p-3 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all duration-300 text-gray-700">
+            
+            <!-- Button to fetch the verse -->
+            <button id="fetch-verse-btn"
+                    class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-xl transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
+                Get Verse
+            </button>
+        </div>
+
+        <!-- Container for the verse display -->
+        <div id="verse-container" class="w-full bg-blue-50 p-6 rounded-xl text-gray-800 transition-all duration-500 ease-in-out transform">
+            <p id="verse-text" class="text-lg italic text-gray-600">Enter a Bible verse above to begin your study.</p>
+            <p id="verse-reference" class="text-right font-semibold mt-2 text-gray-500"></p>
+        </div>
+
+        <!-- Reflection area -->
+        <div class="mt-8 w-full">
+            <h2 class="text-2xl font-bold text-gray-800 mb-4 text-center">My Reflections</h2>
+            <!-- Text area for personal notes -->
+            <textarea id="reflections-area" rows="8" placeholder="Write your thoughts, prayers, and reflections on the verse here..."
+                      class="w-full p-4 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all duration-300 text-gray-700 resize-none"></textarea>
+        </div>
+    </div>
+
+    <!--
+      The JavaScript section.
+      This script handles fetching the Bible verse from a public API and
+      updating the content on the page.
+    -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const verseInput = document.getElementById('verse-input');
+            const fetchButton = document.getElementById('fetch-verse-btn');
+            const verseTextElement = document.getElementById('verse-text');
+            const verseReferenceElement = document.getElementById('verse-reference');
+            const verseContainer = document.getElementById('verse-container');
+
+            // Event listener for the "Get Verse" button click
+            fetchButton.addEventListener('click', fetchVerse);
+
+            // Event listener for the Enter key press on the input field
+            verseInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    fetchVerse();
+                }
+            });
+
+            /**
+             * Fetches a Bible verse from the API based on user input.
+             */
+            async function fetchVerse() {
+                const verseReference = verseInput.value.trim();
+                // Check if the input is empty
+                if (!verseReference) {
+                    displayMessage('Please enter a verse reference (e.g., John 3:16).', 'text-red-500');
+                    return;
+                }
+
+                // Show a loading message
+                displayMessage('Fetching verse...', 'text-blue-500');
+                verseContainer.classList.add('animate-pulse');
+
+                try {
+                    // Make a network request to the public Bible API
+                    const response = await fetch(`https://bible-api.com/${encodeURIComponent(verseReference)}?translation=kjv`);
+                    
+                    // Handle HTTP errors, such as a 404 Not Found
+                    if (!response.ok) {
+                        const errorData = await response.json();
+                        throw new Error(errorData.error || 'Failed to fetch the verse.');
+                    }
+
+                    const data = await response.json();
+                    
+                    // Update the HTML with the fetched verse and reference
+                    verseTextElement.textContent = `"${data.text.trim()}"`;
+                    verseReferenceElement.textContent = `- ${data.reference}`;
+
+                } catch (error) {
+                    // Catch any errors and display a user-friendly message
+                    console.error('Error fetching verse:', error);
+                    displayMessage(`Error: ${error.message}`, 'text-red-500');
+
+                } finally {
+                    // Remove the loading animation regardless of success or failure
+                    verseContainer.classList.remove('animate-pulse');
+                }
+            }
+
+            /**
+             * Displays a temporary message in the verse container.
+             * @param {string} message The message to display.
+             * @param {string} className The Tailwind CSS class for text color.
+             */
+            function displayMessage(message, className) {
+                verseTextElement.textContent = message;
+                verseTextElement.className = `text-lg italic ${className}`;
+                verseReferenceElement.textContent = '';
+            }
+        });
+    </script>
+</body>
+</html>
